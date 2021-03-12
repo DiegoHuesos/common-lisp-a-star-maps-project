@@ -18,10 +18,10 @@
 
     <!--Navbar-->
     <div class="topnav" id="myTopnav">
-      <a href="#home" class="active">Inicio</a>
-      <a href="#news">Acerca de</a>
-      <a href="#contact">Nosotros</a>
-      <a href="#about">Código</a>
+      <a href="/" class="active">Inicio</a>
+      <a href="/about">Acerca de</a>
+      <a href="/about_us">Nosotros</a>
+      <a target="_blank" href="https://github.com/DiegoHuesos/A-Star_Maps">Código</a>
       <a href="javascript:void(0);" class="icon" onclick="myFunction()">
         <i class="fa fa-bars"></i>
       </a>
@@ -32,21 +32,19 @@
 
     <!--Menú-->
     <div id="menu">
-
-      <form action="">
         <label for="origen">Origen:</label>
-        <select name="origen" id="ciudades_origen">
-        </select>
-        <br><br>
+        <div class="box">
+          <select name="origen" id="ciudades_origen">
+          </select>
+        </div>
         <label for="destino">Destino:</label>
-        <select name="destino" id="ciudades_destino">
-        </select>
-        <br><br>
-        <!--input type="submit" value="Generar ruta óptima"-->
-      </form>
-    
-      <button type="button" onclick="sendSelectedOptions()">Generar ruta óptima</button>
-      <button><a href="/">Reiniciar</a></button>
+        <div class="box">
+          <select name="destino" id="ciudades_destino">
+          </select>
+        </div>
+        
+        <button class="button" type="button" onclick="sendSelectedOptions()">Generar ruta óptima</button>
+        <button class="button bt2"><a href="/">Reiniciar</a></button>
 
     </div>
 
