@@ -1,8 +1,5 @@
-//npm install --save express body-parser express-handlebars nodemailer
-
 const express = require('express');
-const bodyParser  = require('body-parser');
-const exphbs = require('express-handlebars');
+const { engine } = require('express-handlebars');
 const path = require('path');
 const { execFile } = require('child_process');
 
@@ -16,21 +13,15 @@ if (!Object.prototype.hasOwnProperty.call(args, runtime)) {
 }
 const executable = process.env.LISP_EXECUTABLE || runtime;
 const cityId = /^[A-Za-z][A-Za-z0-9_]{0,79}$/;
-//const nodemailer = require('nodemailer');
-
 const app = express();
 
 //View engine setup
-app.engine('handlebars', exphbs());
+app.engine('handlebars', engine());
 app.set('view engine', 'handlebars');
 app.set('views', __dirname + '/views');
 
 //Static Folder
 app.use('', express.static(path.join(__dirname, 'public')));
-
-//Body Parser Middleware
-app.use(bodyParser.urlencoded({ extended: false}));
-app.use(bodyParser.json());
 
 app.get('/', (req, res)=> {
     res.render('index', {

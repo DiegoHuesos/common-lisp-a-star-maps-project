@@ -63,7 +63,7 @@ Each request has its own Lisp process and input and output streams. Simultaneous
 
 ## Run locally
 
-Install Node.js with npm and either [SBCL](https://www.sbcl.org/) or [GNU CLISP](https://clisp.sourceforge.io/). The server defaults to SBCL, which I used to verify the full search flow in the browser.
+Install Node.js 22.23.5 or later with npm and either [SBCL](https://www.sbcl.org/) or [GNU CLISP](https://clisp.sourceforge.io/). The server defaults to SBCL, which I used to verify the full search flow in the browser.
 
 ~~~powershell
 Set-Location Project
