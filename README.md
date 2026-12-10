@@ -14,6 +14,43 @@ I built this project with Carlos Delgado, Andrés Quevedo, and Mariano Franco fo
 
 ![The route finder displays a route from Chihuahua to Acapulco de Juárez via Aguascalientes and Metepec](docs/screenshots/route-result.png)
 
+## Run locally
+
+Install Node.js 22.23.5 or later with npm and either [SBCL](https://www.sbcl.org/) or [GNU CLISP](https://clisp.sourceforge.io/). SBCL is the default and was used to verify the full search flow in the browser.
+
+~~~powershell
+Set-Location Project
+npm ci
+npm start
+~~~
+
+Open [the local app](http://127.0.0.1:3000), select **CDMX** and **Monterrey**, and click **Generar ruta óptima**. The displayed route goes through **Tlalnepantla** and **Ciudad Santa Catarina**.
+
+| Setting | When to use it |
+| --- | --- |
+| `LISP_RUNTIME` | Set it to `clisp` before starting Node.js to choose GNU CLISP. |
+| `LISP_EXECUTABLE` | Set it to the full executable path if your Lisp runtime is outside your PATH. A common Windows SBCL path is `C:\Program Files\Steel Bank Common Lisp\sbcl.exe`. |
+| `GOOGLE_MAPS_API_KEY` | Enables the optional map. See [Enable Google Maps](#enable-google-maps). |
+
+### Enable Google Maps
+
+With `GOOGLE_MAPS_API_KEY` set at startup and the Maps JavaScript API loaded successfully, the page shows the base map. A successful search then adds numbered markers and a line connecting the route’s cities. Without a key, the page omits the map and shows the route as text. The text result also remains available if Google Maps fails to load.
+
+For local prototyping, request a **Maps Demo Key** using a personal Google account. Google offers this key at no cost and without billing information. [Get a Maps Demo Key](https://developers.google.com/maps/demo-key)
+
+For the standard setup, use a Google Cloud project with billing enabled and enable the **Maps JavaScript API**. Create a browser API key in that project. If you apply website restrictions, allow `http://127.0.0.1:3000/*` for the local setup. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
+
+The app draws the A* result using the coordinates bundled with the frontend. The line connects cities in route order and represents graph edges. It requires only the base map, with no Geocoding or Directions API calls.
+
+Either key uses the same setting. If the server is running, stop it with **Ctrl+C**. From the `Project` folder, set the key in PowerShell and start the server in the same terminal.
+
+~~~powershell
+$env:GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY'
+npm start
+~~~
+
+Replace the placeholder with your key, refresh [the local app](http://127.0.0.1:3000), and calculate a route. Keep the key out of committed files.
+
 ## How A* finds a route
 
 A* prioritizes candidates by `f(n) = g(n) + h(n)`. Here, `g(n)` is the total weight of the edges traveled from the origin to city `n`, and `h(n)` estimates the remaining cost to the destination.
@@ -53,12 +90,7 @@ flowchart LR
     Frontend --> Display
 ```
 
-1. The browser sends the selected city IDs to Express at `GET /selected_cities`.
-2. Express validates the IDs, starts a Lisp process with `execFile`, and passes the IDs as plain text over standard input.
-3. Lisp loads the graph, runs A*, and prints the route to standard output. Express waits for the process to exit, applies a 10-second timeout, and returns the route as a JSON array.
-4. The browser displays the latest route as text. It can also plot the route on Google Maps when a map key is configured.
-
-Each search gets its own Lisp process. Express sends the two city IDs over standard input (`stdin`) and reads the ordered result from that process’s standard output (`stdout`). It responds when the process finishes, so it can return the result immediately or report a timeout or failure.
+Express validates the city IDs and starts one Lisp process per search with `execFile`. The process reads two lines from standard input (`stdin`) and writes the ordered route to standard output (`stdout`). Express waits for the child to exit, enforces a 10-second timeout, and returns the route as JSON. The browser displays the latest search result.
 
 ### Why I chose this approach
 
@@ -78,40 +110,3 @@ The current design is a reasonable fit for a small coursework demo. Each search 
 | [Project/lisp/inicializa.lisp](Project/lisp/inicializa.lisp) | Loads the graph and defines the heuristic. |
 | [Project/lisp/aestrella.txt](Project/lisp/aestrella.txt) and [Project/lisp/pq.txt](Project/lisp/pq.txt) | A* solver and min-priority queue. |
 | [Project/lisp/adj.txt](Project/lisp/adj.txt) and [Project/lisp/coords.txt](Project/lisp/coords.txt) | Weighted city connections and coordinates. |
-
-## Run locally
-
-Install Node.js 22.23.5 or later with npm and either [SBCL](https://www.sbcl.org/) or [GNU CLISP](https://clisp.sourceforge.io/). The server defaults to SBCL, which I used to verify the full search flow in the browser.
-
-~~~powershell
-Set-Location Project
-npm ci
-npm start
-~~~
-
-Open [the local app](http://127.0.0.1:3000), select **CDMX** and **Monterrey**, and click **Generar ruta óptima**. The displayed route goes through **Tlalnepantla** and **Ciudad Santa Catarina**.
-
-| Setting | When to use it |
-| --- | --- |
-| `LISP_RUNTIME` | Set it to `clisp` before starting Node.js to choose GNU CLISP. |
-| `LISP_EXECUTABLE` | Set it to the full executable path if your Lisp runtime is outside your PATH. A common Windows SBCL path is `C:\Program Files\Steel Bank Common Lisp\sbcl.exe`. |
-| `GOOGLE_MAPS_API_KEY` | Enables the optional map. See [Enable Google Maps](#enable-google-maps). |
-
-## Enable Google Maps
-
-With `GOOGLE_MAPS_API_KEY` set at startup and the Maps JavaScript API loaded successfully, the page shows the base map. A successful search then adds numbered markers and a line connecting the route’s cities. Without a key, the page omits the map and shows the route as text. The text result also remains available if Google Maps fails to load.
-
-For local prototyping, request a **Maps Demo Key** using a personal Google account. Google offers this key at no cost and without billing information. [Get a Maps Demo Key](https://developers.google.com/maps/demo-key)
-
-For the standard setup, use a Google Cloud project with billing enabled and enable the **Maps JavaScript API**. Create a browser API key in that project. If you apply website restrictions, allow `http://127.0.0.1:3000/*` for the local setup. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
-
-The app draws the A* result using the coordinates bundled with the frontend. The line connects cities in route order and represents graph edges. It requires only the base map, with no Geocoding or Directions API calls.
-
-Either key uses the same setting. If the server is running, stop it with **Ctrl+C**. From the `Project` folder, set the key in PowerShell and start the server in the same terminal.
-
-~~~powershell
-$env:GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY'
-npm start
-~~~
-
-Replace the placeholder with your key, refresh [the local app](http://127.0.0.1:3000), and calculate a route. Keep the key out of committed files.
