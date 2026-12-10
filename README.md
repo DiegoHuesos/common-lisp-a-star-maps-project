@@ -4,6 +4,10 @@ A web app that finds routes between Mexican cities on a weighted graph. The rout
 
 I built this project with Carlos Delgado, Andrés Quevedo, and Mariano Franco for Dr. Osvaldo Cairó’s Artificial Intelligence course at ITAM.
 
+## Screenshot
+
+![The route finder displays a route from Chihuahua to Acapulco de Juárez via Aguascalientes and Metepec](docs/screenshots/route-result.png)
+
 ## How A* finds a route
 
 A* prioritizes candidates by `f(n) = g(n) + h(n)`. Here, `g(n)` is the total weight of the edges traveled from the origin to city `n`, and `h(n)` estimates the remaining cost to the destination.
@@ -77,4 +81,21 @@ Open [the local app](http://127.0.0.1:3000), select **CDMX** and **Monterrey**, 
 | --- | --- |
 | `LISP_RUNTIME` | Set it to `clisp` before starting Node.js to choose GNU CLISP. |
 | `LISP_EXECUTABLE` | Set it to the full executable path if your Lisp runtime is outside your PATH. A common Windows SBCL path is `C:\Program Files\Steel Bank Common Lisp\sbcl.exe`. |
-| `GOOGLE_MAPS_API_KEY` | Set it before startup to enable the optional map. The text route works without it. |
+| `GOOGLE_MAPS_API_KEY` | Enables the optional map. See [Enable Google Maps](#enable-google-maps). |
+
+## Enable Google Maps
+
+The text route works without a Google Maps key.
+
+For local prototyping, request a **Maps Demo Key** using a personal Google account. Google offers this key at no cost and without billing information. The demo key supports a limited set of features, and this app’s browser geocoding flow has yet to be verified with it. The map may load even if the route overlay does not appear. [Get a Maps Demo Key](https://developers.google.com/maps/demo-key)
+
+For the standard setup, use a Google Cloud project with billing enabled and enable both the **Maps JavaScript API** and the **Geocoding API**. Create a browser API key in that project. If you apply website restrictions, allow `http://127.0.0.1:3000/*` for the local setup. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key) · [Geocoding setup](https://developers.google.com/maps/documentation/javascript/geocoding)
+
+Either key uses the same setting. If the server is running, stop it with **Ctrl+C**. From the `Project` folder, set the key in PowerShell and start the server in the same terminal.
+
+~~~powershell
+$env:GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY'
+npm start
+~~~
+
+Replace the placeholder with your key, refresh [the local app](http://127.0.0.1:3000), and calculate a route. Keep the key out of committed files.
