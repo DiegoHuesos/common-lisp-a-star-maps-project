@@ -16,6 +16,33 @@ The heuristic uses raw coordinate degrees while the edges use the graph’s cost
 
 ## How Node.js connects to Lisp
 
+```mermaid
+flowchart LR
+    Input["Origin and destination"]
+    Frontend["Browser UI<br/>views/index.handlebars + public/index.js"]
+    Node["Node.js / Express<br/>app.js"]
+    Lisp["Common Lisp subprocess<br/>route.lisp"]
+    Loader["Graph loader and heuristic<br/>inicializa.lisp"]
+    Graph["adj.txt<br/>Weighted city connections"]
+    Coordinates["coords.txt<br/>City coordinates"]
+    Solver["aestrella.txt<br/>A* solver"]
+    Queue["pq.txt<br/>Min-priority queue"]
+    Display["Route text and optional Google Maps view"]
+
+    Input --> Frontend
+    Frontend -->|"GET /selected_cities with origen and destino"| Node
+    Node -->|"execFile + stdin: two city IDs"| Lisp
+    Lisp -->|loads| Loader
+    Loader -->|loads| Graph
+    Loader -->|loads| Coordinates
+    Loader -->|loads| Solver
+    Loader -->|loads| Queue
+    Solver -->|uses| Queue
+    Lisp -->|"stdout: ordered route"| Node
+    Node -->|"JSON array of city IDs"| Frontend
+    Frontend --> Display
+```
+
 1. The browser sends the selected city IDs to Express at `GET /selected_cities`.
 2. Express validates the IDs, starts a Lisp process with `execFile`, and passes the IDs as plain text over standard input.
 3. Lisp loads the graph, runs A*, and prints the route to standard output. Express waits for the process to exit, applies a 10-second timeout, and returns the route as a JSON array.
