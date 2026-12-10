@@ -4,7 +4,13 @@ A web app that finds routes between Mexican cities on a weighted graph. The rout
 
 I built this project with Carlos Delgado, Andrés Quevedo, and Mariano Franco for Dr. Osvaldo Cairó’s Artificial Intelligence course at ITAM.
 
-## Screenshot
+## Screenshots
+
+**Map enabled**. The route from Chihuahua to Acapulco de Juárez passes through Aguascalientes and Metepec. The numbered markers show the order of the stops.
+
+![Google Maps displaying the four stops from Chihuahua to Acapulco de Juárez](docs/screenshots/route-map.png)
+
+**Text-only view**. The same route is available below the city selectors when the map is disabled.
 
 ![The route finder displays a route from Chihuahua to Acapulco de Juárez via Aguascalientes and Metepec](docs/screenshots/route-result.png)
 
@@ -52,7 +58,9 @@ flowchart LR
 3. Lisp loads the graph, runs A*, and prints the route to standard output. Express waits for the process to exit, applies a 10-second timeout, and returns the route as a JSON array.
 4. The browser displays the latest route as text. It can also plot the route on Google Maps when a map key is configured.
 
-Each request has its own Lisp process and input and output streams. Simultaneous searches can finish independently.
+Each search gets its own Lisp process. Express sends the two city IDs over standard input (`stdin`) and reads the ordered result from that process’s standard output (`stdout`). It responds when the process finishes, so it can return the result immediately or report a timeout or failure.
+
+The original integration wrote each search to a shared `query.txt`, waited one second, and read a shared `resp.txt`. Overlapping searches could overwrite each other’s files, and a slow or failed run could leave a previous result in place. Process-local streams keep requests isolated and avoid writing temporary request or response files. The graph and solver still load from the bundled files shown above.
 
 ## Project structure
 
@@ -85,11 +93,13 @@ Open [the local app](http://127.0.0.1:3000), select **CDMX** and **Monterrey**, 
 
 ## Enable Google Maps
 
-The text route works without a Google Maps key.
+With `GOOGLE_MAPS_API_KEY` set at startup and the Maps JavaScript API loaded successfully, the page shows the base map. A successful search then adds numbered markers and a line connecting the route’s cities. Without a key, the page omits the map and shows the route as text. The text result also remains available if Google Maps fails to load.
 
-For local prototyping, request a **Maps Demo Key** using a personal Google account. Google offers this key at no cost and without billing information. The demo key supports a limited set of features, and this app’s browser geocoding flow has yet to be verified with it. The map may load even if the route overlay does not appear. [Get a Maps Demo Key](https://developers.google.com/maps/demo-key)
+For local prototyping, request a **Maps Demo Key** using a personal Google account. Google offers this key at no cost and without billing information. [Get a Maps Demo Key](https://developers.google.com/maps/demo-key)
 
-For the standard setup, use a Google Cloud project with billing enabled and enable both the **Maps JavaScript API** and the **Geocoding API**. Create a browser API key in that project. If you apply website restrictions, allow `http://127.0.0.1:3000/*` for the local setup. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key) · [Geocoding setup](https://developers.google.com/maps/documentation/javascript/geocoding)
+For the standard setup, use a Google Cloud project with billing enabled and enable the **Maps JavaScript API**. Create a browser API key in that project. If you apply website restrictions, allow `http://127.0.0.1:3000/*` for the local setup. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
+
+The app draws the A* result using the coordinates bundled with the frontend. The line connects cities in route order and represents graph edges. It requires only the base map, with no Geocoding or Directions API calls.
 
 Either key uses the same setting. If the server is running, stop it with **Ctrl+C**. From the `Project` folder, set the key in PowerShell and start the server in the same terminal.
 
