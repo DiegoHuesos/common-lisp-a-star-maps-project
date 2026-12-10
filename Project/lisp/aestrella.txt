@@ -48,12 +48,5 @@
         (setq objetivo (gethash objetivo predecesor))
     )
     (if (not (eql (car resp) inicio)) (setq resp NIL))
-    ;;la escribo en un archivo 
-    (with-open-file (str "./lisp/resp.txt" 
-                     :direction :output 
-                     :if-exists :supersede 
-                     :if-does-not-exist :create) 
-    (format str (tostr resp))) 
     resp
 )
-

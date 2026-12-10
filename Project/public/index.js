@@ -27,36 +27,37 @@ addEventListener('DOMContentLoaded', (event) => {
   console.log('The DOM is fully loaded.');
 });
 
-//Método que envía las ciudades seleccionadas al backend y espera la respuesta
-function sendSelectedOptions(){
-  var comboBoxOrigen = document.getElementById("ciudades_origen");
-  var comboBoxDestino = document.getElementById("ciudades_destino");
-  var origen = comboBoxOrigen.value;
-  var destino = comboBoxDestino.value;
+let activeRequest = 0;
 
-  origen = origen.replaceAll(' ', '_'); 
-  destino = destino.replaceAll(' ', '_'); 
+async function sendSelectedOptions() {
+  const request = ++activeRequest;
+  const status = document.getElementById("route-status");
+  const route = document.getElementById("route-result");
+  const params = new URLSearchParams({
+    origen: document.getElementById("ciudades_origen").value.replaceAll(" ", "_"),
+    destino: document.getElementById("ciudades_destino").value.replaceAll(" ", "_"),
+  });
 
-  console.log(origen);
-  console.log(destino);
+  status.textContent = "Calculando la ruta…";
+  route.textContent = "";
 
-  var xhttp = new XMLHttpRequest();
-  xhttp.onreadystatechange = function() {
-    if (this.readyState == 4 && this.status == 200) {
-      //document.getElementById("demo").innerHTML =
-      var alpha = this.responseText;
-      console.log(alpha);
-      var ar = alpha.replace('[', '').replace(']', '').replaceAll('"', '').split(','); // split string on comma space
-      console.log( ar );
-      ciudades = ar;
-      flag = true;
-      initMap();
+  try {
+    const response = await fetch("/selected_cities?" + params);
+    const result = await response.json();
+    if (request !== activeRequest) return;
+    if (!response.ok) throw new Error(result.error);
+
+    route.textContent = result.map(city => city.replaceAll("_", " ")).join(" → ");
+    status.textContent = "Ruta calculada.";
+    ciudades = result;
+    flag = true;
+    if (window.google?.maps) initMap();
+  } catch (error) {
+    if (request === activeRequest) {
+      status.textContent = error.message || "No se pudo calcular la ruta.";
     }
-  };
-  xhttp.open("GET", "selected_cities"+"?"+"origen="+origen+"&destino="+destino, true);
-  xhttp.send();
+  }
 }
-
 
 /* Toggle between adding and removing the "responsive" class to topnav when the user clicks on the icon */
 function myFunction() {

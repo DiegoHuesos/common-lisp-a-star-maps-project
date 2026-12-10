@@ -28,16 +28,16 @@
     </div>
 
     <!--Mapa-->
-    <div id="map"></div>
+    {{#if mapsKey}}<div id="map"></div>{{/if}}
 
     <!--Menú-->
     <div id="menu">
-        <label for="origen">Origen:</label>
+        <label for="ciudades_origen">Origen:</label>
         <div class="box">
           <select name="origen" id="ciudades_origen">
           </select>
         </div>
-        <label for="destino">Destino:</label>
+        <label for="ciudades_destino">Destino:</label>
         <div class="box">
           <select name="destino" id="ciudades_destino">
           </select>
@@ -51,11 +51,18 @@
 
 
 
+    <section aria-label="Ruta calculada" style="color: white; text-align: center;">
+      <p id="route-status" role="status"></p>
+      <p id="route-result" aria-live="polite"></p>
+    </section>
+
+    {{#if mapsKey}}
     <!-- Async script executes immediately and must be after any DOM elements used in callback. -->
     <script type="text/javascript"
-      src="https://maps.googleapis.com/maps/api/js?key=REMOVED_GOOGLE_MAPS_KEY&region=MX&language=es&callback=initMap&libraries=&v=weekly"
+      src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&region=MX&language=es&callback=initMap&libraries=&v=weekly"
       async
     ></script>
+    {{/if}}
 
   </body>
 

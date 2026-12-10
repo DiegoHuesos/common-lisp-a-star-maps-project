@@ -23,7 +23,3 @@
 
 (load "./lisp/pq.txt")
 (load "./lisp/aestrella.txt")
-(load "./lisp/query.txt")
-;;; (load "/Users/CD/Desktop/6semestre/IA/Lisp/inicializa.txt")
-
- 

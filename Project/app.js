@@ -4,6 +4,18 @@ const express = require('express');
 const bodyParser  = require('body-parser');
 const exphbs = require('express-handlebars');
 const path = require('path');
+const { execFile } = require('child_process');
+
+const runtime = process.env.LISP_RUNTIME || 'sbcl';
+const args = {
+    sbcl: ['--script', './lisp/route.lisp'],
+    clisp: ['-q', '-norc', './lisp/route.lisp'],
+};
+if (!Object.prototype.hasOwnProperty.call(args, runtime)) {
+    throw new Error('LISP_RUNTIME must be sbcl or clisp');
+}
+const executable = process.env.LISP_EXECUTABLE || runtime;
+const cityId = /^[A-Za-z][A-Za-z0-9_]{0,79}$/;
 //const nodemailer = require('nodemailer');
 
 const app = express();
@@ -21,7 +33,10 @@ app.use(bodyParser.urlencoded({ extended: false}));
 app.use(bodyParser.json());
 
 app.get('/', (req, res)=> {
-    res.render('index', {layout: false});
+    res.render('index', {
+        layout: false,
+        mapsKey: encodeURIComponent(process.env.GOOGLE_MAPS_API_KEY || ''),
+    });
 });
   
 app.get('/about', (req, res)=> {
@@ -32,70 +47,47 @@ app.get('/about_us', (req, res)=> {
     res.render('about_us', {layout: false});
 });
 
-app.get('/selected_cities', (req, res)=> {
-    var origen = req.query.origen;
-    var destino = req.query.destino;
-    console.log("Origen: " + origen);
-    console.log("Destino: " + destino);
+app.get('/selected_cities', (req, res) => {
+    const { origen, destino } = req.query;
+    if (typeof origen !== 'string' || typeof destino !== 'string' ||
+        !cityId.test(origen) || !cityId.test(destino)) {
+        return res.status(400).json({ error: 'Selecciona dos ciudades válidas.' });
+    }
 
-    const fs = require('fs')    
-
-    const promise1 = new Promise(function executor(resolve, reject){
-        //escribirlo en un txts
-        
-        var content = `(setq inicio '${origen} objetivo '${destino}) (astar inicio objetivo)`;
-
-        try {
-            const data = fs.writeFileSync('./lisp/query.txt', content, { flag: 'w+' })
-            //file written successfully
-            resolve("OK");
-        } catch (err) {
-            console.error(err)
-            reject("Error");
+    const child = execFile(executable, args[runtime], {
+        cwd: __dirname,
+        timeout: 10000,
+        maxBuffer: 256 * 1024,
+        windowsHide: true,
+    }, (error, stdout) => {
+        if (error) {
+            console.error('Lisp route calculation failed:', error.code || error.signal);
+            return res.status(503).json({ error: 'No se pudo ejecutar el motor de rutas.' });
         }
+
+        const lines = stdout.trim().split(/\r?\n/);
+        const result = lines.find(line => line.startsWith('ASTAR_RESULT '));
+        if (result === 'ASTAR_RESULT UNKNOWN') {
+            return res.status(400).json({ error: 'La ciudad no está en el mapa de rutas.' });
+        }
+        if (result === 'ASTAR_RESULT NONE') {
+            return res.status(404).json({ error: 'No se encontró una ruta.' });
+        }
+        const route = result && result.slice('ASTAR_RESULT '.length).split(' ');
+        if (!route || !route.every(city => cityId.test(city)) ||
+            route[0] !== origen.toUpperCase() || route[route.length - 1] !== destino.toUpperCase()) {
+            return res.status(502).json({ error: 'El motor devolvió una ruta inválida.' });
+        }
+        res.json(route);
     });
 
-    promise1.then( function(value){
-        //correr el programa de lisp
-        const {exec} = require("child_process");
-        exec("clisp ./lisp/inicializa.lisp", (error, stdout, stderr) => {
-            if (error) {
-                console.log(`error: ${error.message}`);
-                return;
-            }
-            if (stderr) {
-                console.log(`stderr: ${stderr}`);
-            }
-            console.log(`stdout: lisp ejecutado por js ${stdout}`);
-        });
-    }, function(error){console.log("error then1")}).then(function(value) {
-        //Enviar la lista de la ruta para graficar
-        var ruta;
-        var arraySolucion;  
-        setTimeout(function(){ 
-            fs.readFile('./lisp/resp.txt', 'utf8', function (err,data) {
-                if (err) {
-                return console.log(err);
-                }
-                arraySolucion = data.trimEnd().split(" ");
-                console.log("Solución: " + arraySolucion);
-                res.send(arraySolucion);
-            });
-         }, 1000);
-        
-    }, function(error){console.log("error then2")});
-
-    
-
-    //Recibir ruta óptima
-    //-->El programa de lisp ya lo escribe en ./lisp/resp.txt
-
-    
-    
-    //enviar tiempo o longitud total
+    // The child callback handles process failures, including a closed pipe.
+    child.stdin.on('error', () => {});
+    child.stdin.end(origen + '\n' + destino + '\n');
 });
 
-//var port = process.env.PORT || 3000;
-var port = 3000;
-
-app.listen(port, ()=> console.log(`Server started at http://localhost:${port}`));
+const port = Number(process.env.PORT ?? 3000);
+const host = process.env.HOST || '127.0.0.1';
+const server = app.listen(port, host, () => {
+    console.log('Server started at http://' + host + ':' + server.address().port);
+});
