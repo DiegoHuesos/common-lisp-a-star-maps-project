@@ -60,7 +60,13 @@ flowchart LR
 
 Each search gets its own Lisp process. Express sends the two city IDs over standard input (`stdin`) and reads the ordered result from that process’s standard output (`stdout`). It responds when the process finishes, so it can return the result immediately or report a timeout or failure.
 
-The original integration wrote each search to a shared `query.txt`, waited one second, and read a shared `resp.txt`. Overlapping searches could overwrite each other’s files, and a slow or failed run could leave a previous result in place. Process-local streams keep requests isolated and avoid writing temporary request or response files. The graph and solver still load from the bundled files shown above.
+### Why I chose this approach
+
+When I built this for class, I hadn't yet found a way to connect Node.js and Common Lisp directly and didn't know what Lisp web frameworks were available. Files gave me a simple first integration I could inspect while debugging. Node.js wrote each search to a shared `query.txt`, launched Lisp, waited one second, and read `resp.txt`. It worked for a single successful search, but overlapping requests could overwrite each other’s files, and a slow or failed search could leave a previous result in place.
+
+Switching to `stdin` and `stdout` kept the integration small and let me practice launching a program written in another language, exchanging data through standard streams, and handling process completion, failures, and timeouts. Each child process has its own streams, so searches can run independently. The graph and solver still load from disk as bundled project files.
+
+The current design is a reasonable fit for a small coursework demo. Each search still pays the cost of starting Lisp and reloading the graph. With frequent requests, a long-running Lisp worker could load the graph once and exchange messages with Node.js over a pipe. Concurrent requests on a shared connection would need request IDs to match replies. Another option is to expose the solver through a Lisp HTTP server such as Hunchentoot and have Express call it with JSON. Both options can amortize startup and graph-loading costs, with additional work to manage the service and concurrent requests. I haven't benchmarked those alternatives. [Hunchentoot](https://edicl.github.io/hunchentoot/)
 
 ## Project structure
 
