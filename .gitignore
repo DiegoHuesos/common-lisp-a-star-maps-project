@@ -39,6 +39,17 @@ build/Release
 
 # Dependency directories
 node_modules/
+
+# Legacy portable Windows runtime and launchers at the repository root
+/node.exe
+/node_etw_provider.man
+/nodemon
+/nodemon.cmd
+/nodemon.ps1
+/npm
+/npm.cmd
+/npx
+/npx.cmd
 jspm_packages/
 
 # TypeScript v1 declaration files
