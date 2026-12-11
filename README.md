@@ -26,6 +26,8 @@ npm start
 
 Open [the local app](http://127.0.0.1:3000), select **CDMX** and **Monterrey**, and click **Generar ruta óptima**. The displayed route goes through **Tlalnepantla** and **Ciudad Santa Catarina**.
 
+On Windows, after running `npm ci` in `Project`, you can also run [`run.bat`](run.bat) from the repository root or call it by its full path from any folder. It starts the server in the current terminal with the Node.js and npm on your PATH. Set any optional variables in that terminal before launching. Press **Ctrl+C** to stop the server.
+
 | Setting | When to use it |
 | --- | --- |
 | `LISP_RUNTIME` | Set it to `clisp` before starting Node.js to choose GNU CLISP. |
